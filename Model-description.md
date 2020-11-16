@@ -198,14 +198,10 @@ WHERE Buildings.street = STREET_NAME AND Buildings.housenumber = HOUSENUMBER
 ```
 match (n:WayNode)
 where lat-0.002 <= n.lat and n.lat <= lat+0.002 and
-      lon-0.002 <= n.lon and n.lon <= lon+0.002
-with collect(n) as w_nodes
-unwind w_nodes as w_node
-with point({longitude: w_node.lon, latitude: w_node.lat}) as p1,
-     point({longitude: lon, latitude: lat}) as p2,
-     w_nodes
-with collect(distance(p1, p2)) as dists, min(distance(p1, p2)) as min_dist, w_nodes
-return w_nodes[[i in range(0, size(dists)-1) where dists[i] = min_dist][0]]
+      lon <= n.lon and n.lon <= lon+0.002
+WITH n, distance(point({latitude:n.lat, longitude:n.lon}), point({latitude: 59.8644123, longitude: 30.3490114})) as dist
+ORDER BY dist ASC
+RETURN n limit 1
 ```
 
 * MongoDB
