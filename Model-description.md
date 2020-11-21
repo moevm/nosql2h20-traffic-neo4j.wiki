@@ -181,7 +181,7 @@ RETURN b
 * MongoDB
 
 ```
-???
+db.Buildings.find({street: STREET_NAME, housenumber: HOUSENUMBER});
 ```
 
 * SQL
@@ -198,20 +198,72 @@ WHERE Buildings.street = STREET_NAME AND Buildings.housenumber = HOUSENUMBER
 ```
 match (n:WayNode)
 where lat-0.002 <= n.lat and n.lat <= lat+0.002 and
-      lon <= n.lon and n.lon <= lon+0.002
-WITH n, distance(point({latitude:n.lat, longitude:n.lon}), point({latitude: 59.8644123, longitude: 30.3490114})) as dist
+      lon-0.002 <= n.lon and n.lon <= lon+0.002
+WITH n, distance(point({latitude:n.lat, longitude:n.lon}), point({latitude: lat, longitude: lon})) as dist
 ORDER BY dist ASC
 RETURN n limit 1
 ```
 
 * MongoDB
 
+для MongoDB мы не нашли способа сортировки документов не по значениям ключей, а по вычисляемому выражению, поэтому представлен пример, который возвращает все узлы, которые попадают в заданную область.
 ```
-???
+db.Nodes.find({
+    lon: {
+        '$gt': lon-0.002,
+        '$lt': lon+0.002
+    },
+    lat: {
+        '$gt': lat-0.002,
+        '$lt': lat+0.002
+    }
+})
 ```
 
 * SQL
 
 ```
-???
+SELECT *, sqrt(power(Nodes.lat - lat, 2)+power(Nodes.lon - lon, 2)) AS dist FROM Nodes
+WHERE (Nodes.lon > lon-0.002) AND (Nodes.lon < lon+0.002) AND
+      (Nodes.lat > lat-0.002) AND (Nodes.lat < lat+0.002)
+ORDER BY dist
+LIMIT 1
 ```
+
+3. Поиск заданного числа кратчайших путей между двумя узлами
+
+Так как Neo4j - графовая СУБД, в ней присутствуют встроенные функции поиска путей в графе. Поэтому данный запрос будет представлен только для данной БД.
+
+* Neo4j
+
+```
+MATCH (s:WayNode {id: id0}),
+      (f:WayNode {id: id1})
+CALL gds.alpha.kShortestPaths.stream({
+    startNode: s,
+    endNode: f,
+    k: K,
+    path: true,
+    relationshipWeightProperty: 'distance',
+    nodeProjection: 'WayNode',
+    relationshipProjection: {
+        Way: {
+            type: 'Way',
+            properties: 'distance'
+        }
+    }
+})
+YIELD nodeIds, costs
+RETURN gds.util.asNodes(nodeIds) AS nodes,
+       reduce(acc = 0.0, cost in costs | acc + cost) AS distance
+```
+
+***
+# Сравнение
+
+Сравнивая 3 полученные модели, можно сделать следующие выводы:
+* схема модели Neo4j оказалась оптимальной для данного типа задач
+
+* запросы на MongoDB получились самыми короткими, но запросы на SQL и Neo4j более гибкие и на этих СУБД можно писать более сложные запросы
+
+* БД на Neo4j предоставляет больший набор инструментов для работы с графами, в частности с дорожными картами
