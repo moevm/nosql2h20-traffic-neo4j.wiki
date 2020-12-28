@@ -1,4 +1,4 @@
-![](https://github.com/moevm/nosql2h20-traffic-neo4j/blob/master/source/use case.svg)
+![](https://github.com/moevm/nosql2h20-traffic-neo4j/blob/master/source/use_case.svg)
 
 # Сценарии использования
 ### Действующее лицо: Пользователь
